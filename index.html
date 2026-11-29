@@ -305,11 +305,11 @@
     </div>
 
      <div class="space-y-4">
-      <button onclick="selectShop('Muflih Print', 'Jl. Barawaja No. 19, Makassar')" 
+      <button onclick="selectShop('Percetakan AIM', 'Jl. Barawaja No. 19, Makassar')" 
               class="w-full p-5 bg-white/10 hover:bg-white/20 border border-white/10 rounded-3xl flex items-center gap-4 transition-all group active:scale-95">
         <div class="w-12 h-12 bg-orange-500 rounded-2xl flex items-center justify-center font-bold text-white text-xl">M</div>
         <div class="text-left">
-          <p class="font-bold text-white group-hover:text-blue-400 transition">Muflih Print</p>
+          <p class="font-bold text-white group-hover:text-blue-400 transition">Percetakan AIM</p>
           <p class="text-xs text-slate-400">Jl. Barawaja No. 19, Makassar</p>
         </div>
       </button>
@@ -1968,7 +1968,7 @@ function refreshIcons(containerId) {
 function getActualCashMethod(selectedMethod) {
   if (selectedMethod === "Cash") {
     if (currentShop.nama === "VI PRINTING") return "Cash Vi Printing";
-    return "Cash Muflih Print"; // Default untuk Muflih Print dan Admin
+    return "Cash Percetakan AIM"; // Default untuk Muflih Print dan Admin
   }
   return selectedMethod; // Biarkan Rekening / Kas Bendahara
 }
@@ -2007,7 +2007,7 @@ function updateIdentityUI() {
   // --- STYLE IDENTITAS (Menggunakan tampilan/warna pilihan Anda) ---
   const baseClasses = "w-7 h-7 flex items-center justify-center rounded-lg shadow-sm group-active:scale-90 transition-all border group-hover:bg-red-100 group-hover:border-red-200 group-hover:text-red-600 ";
   
-  if (shopName === 'MUFLIH PRINT') {
+  if (shopName === 'Percetakan AIM') {
     iconWrapper.className = baseClasses + "bg-orange-100 border-orange-200 text-orange-600";
     iconWrapper.innerHTML = '<span class="text-xs font-black">M</span>';
   } else if (shopName === 'VI PRINTING') {
@@ -3014,7 +3014,7 @@ window.openAdvancedFilter = function() {
     let daftarMetode = [
         { val: 'Semua', label: 'Semua Metode' },
         { val: 'Cash', label: 'Semua Cash' },
-        { val: 'Cash Muflih Print', label: 'Cash Muflih' },
+        { val: 'Cash Percetakan AIM', label: 'Cash Muflih' },
         { val: 'Cash Vi Printing', label: 'Cash Vi' },
         { val: 'Rekening', label: 'Rekening' },
         { val: 'Kas Bendahara', label: 'Kas Bendahara' }
@@ -5636,7 +5636,7 @@ window.ubahTanggalTransaksi = async function(id, currentWaktu) {
 window.ubahMetodePembayaran = async function(id, currentMetode) {
     // Daftar pilihan metode pembayaran yang tersedia
     const inputOptions = {
-        'Cash Muflih Print': 'Cash Muflih Print',
+        'Cash Percetakan AIM': 'Cash Percetakan AIM',
         'Cash Vi Printing': 'Cash Vi Printing',
         'Rekening': 'Rekening',
         'Kas Bendahara': 'Kas Bendahara'
@@ -8807,11 +8807,11 @@ function showTransferForm() {
   container.classList.remove('hidden');
 
   let optionsHTML = currentShop.nama === 'BLIMI' ? `
-    <option value="Cash Muflih Print">Kas Cash</option>
+    <option value="Cash Percetakan AIM">Kas Cash</option>
     <option value="Rekening">Rekening Bank</option>
   ` : `
-    <option value="${currentShop.nama === 'VI PRINTING' ? 'Cash Vi Printing' : 'Cash Muflih Print'}">Kas ${(currentShop.nama === 'VI PRINTING' ? 'Vi Printing' : 'Muflih Print')}</option>
-    <option value="${currentShop.nama === 'VI PRINTING' ? 'Cash Muflih Print' : 'Cash Vi Printing'}">Kas ${(currentShop.nama === 'VI PRINTING' ? 'Muflih Print' : 'Vi Printing')}</option>
+    <option value="${currentShop.nama === 'VI PRINTING' ? 'Cash Vi Printing' : 'Cash Percetakan AIM'}">Kas ${(currentShop.nama === 'VI PRINTING' ? 'Vi Printing' : 'Percetakan AIM')}</option>
+    <option value="${currentShop.nama === 'VI PRINTING' ? 'Cash Percetakan AIM' : 'Cash Vi Printing'}">Kas ${(currentShop.nama === 'VI PRINTING' ? 'Percetakan AIM' : 'Vi Printing')}</option>
     <option value="Rekening">Rekening Bank</option>
     <option value="Kas Bendahara">Kas Bendahara</option>
   `;
@@ -9316,7 +9316,7 @@ const subString = t.sub || ""; // Gunakan nama pelanggan (t.sub), bukan ketStrin
 if (/\(V\)/i.test(subString)) {
     petugasKasir = "Vi Printing";
 } else if (/\(M\)/i.test(subString)) {
-    petugasKasir = "Muflih Print";
+    petugasKasir = "Percetakan AIM";
 }
 
 // --- PROSES EKSTRAKSI JENIS ORDERAN ---
@@ -9389,7 +9389,7 @@ if (kategori === "PENJUALAN") {
                             viPrintingSummary[jenisOrderan] += netRow;
                         }
                         // Akumulasi khusus kasir Muflih Print
-                        if (petugasKasir === "Muflih Print" && muflihPrintSummary[jenisOrderan] !== undefined) {
+                        if (petugasKasir === "Percetakan AIM" && muflihPrintSummary[jenisOrderan] !== undefined) {
                             muflihPrintSummary[jenisOrderan] += netRow;
                         }
                     }
@@ -9425,7 +9425,7 @@ if (kategori === "PENJUALAN") {
                         viPrintingSummary[jenisOrderan] += netRow;
                     }
                     // Akumulasi khusus kasir Muflih Print
-                    if (petugasKasir === "Muflih Print" && muflihPrintSummary[jenisOrderan] !== undefined) {
+                    if (petugasKasir === "Percetakan AIM" && muflihPrintSummary[jenisOrderan] !== undefined) {
                         muflihPrintSummary[jenisOrderan] += netRow;
                     }
                 }
@@ -9461,10 +9461,10 @@ if (kategori === "PENJUALAN") {
         const muflihTotalOmset = muflihOmsetUndangan + muflihOmsetBlangko + muflihOmsetLain;
 
         let muflihPrintRows = [
-            { 'Jenis Orderan (Muflih Print)': 'UNDANGAN', 'Total Omset': muflihOmsetUndangan },
-            { 'Jenis Orderan (Muflih Print)': 'BLANGKO', 'Total Omset': muflihOmsetBlangko },
-            { 'Jenis Orderan (Muflih Print)': 'LAIN-LAIN', 'Total Omset': muflihOmsetLain },
-            { 'Jenis Orderan (Muflih Print)': 'TOTAL PENJUALAN (Muflih)', 'Total Omset': muflihTotalOmset }
+            { 'Jenis Orderan (Percetakan AIM)': 'UNDANGAN', 'Total Omset': muflihOmsetUndangan },
+            { 'Jenis Orderan (Percetakan AIM)': 'BLANGKO', 'Total Omset': muflihOmsetBlangko },
+            { 'Jenis Orderan (Percetakan AIM)': 'LAIN-LAIN', 'Total Omset': muflihOmsetLain },
+            { 'Jenis Orderan (Percetakan AIM)': 'TOTAL PENJUALAN (Muflih)', 'Total Omset': muflihTotalOmset }
         ];
 
         // --- SUSUN DATA UNTUK TABEL BONUS & JENIS ORDERAN GLOBAL ---
@@ -9550,7 +9550,7 @@ if (kategori === "PENJUALAN") {
 
         // Tambahkan Title Tabel 4 (Khusus Kasir Muflih Print)
         XLSX.utils.sheet_add_aoa(wsSummary, [
-            [`RINCIAN OMSET KASIR MUFLIH PRINT`],
+            [`RINCIAN OMSET KASIR Percetakan AIM`],
             []
         ], { origin: "A" + startRowMuflihPrint });
 
@@ -10246,7 +10246,7 @@ document.addEventListener('visibilitychange', function() {
 });
 
 async function paksaUpdateSemuaPerangkat() {
-    const konfirmasi = confirm("Peringatan: Ini akan me-refresh paksa seluruh aplikasi kasir (Muflih Print, Vi Printing, dll) yang sedang aktif secara bersamaan. Lanjutkan?");
+    const konfirmasi = confirm("Peringatan: Ini akan me-refresh paksa seluruh aplikasi kasir (Percetakan AIM, Vi Printing, dll) yang sedang aktif secara bersamaan. Lanjutkan?");
     
     if (konfirmasi) {
         try {
