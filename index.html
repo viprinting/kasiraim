@@ -2004,10 +2004,10 @@ function updateIdentityUI() {
     navStok.classList.toggle('hidden', !isAdmin);
   }
 
-  // --- STYLE IDENTITAS (Menggunakan tampilan/warna pilihan Anda) ---
+    // --- STYLE IDENTITAS (Menggunakan tampilan/warna pilihan Anda) ---
   const baseClasses = "w-7 h-7 flex items-center justify-center rounded-lg shadow-sm group-active:scale-90 transition-all border group-hover:bg-red-100 group-hover:border-red-200 group-hover:text-red-600 ";
   
-   if (shopName === 'MUFLIH PRINT') {
+  if (shopName === 'MUFLIH PRINT') {
     iconWrapper.className = baseClasses + "bg-orange-100 border-orange-200 text-orange-600";
     iconWrapper.innerHTML = '<span class="text-xs font-black">M</span>';
   } else if (shopName === 'VI PRINTING') {
