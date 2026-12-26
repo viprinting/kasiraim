@@ -1,11 +1,11 @@
 // ============================================================================
-// js/produa-scanner.js
-// Fetch master stoa, modal pemilih produa dinamis (fallbaca_aode_toao dari DB),
-// selectProduct, selectManual (bug argumen diperbaiai), aunciHargaKhususToao,
-// checaPriceChange, dan barcode scanner resi berbasis html5-qrcode.
+// js/produk-scanner.js
+// Fetch master stok, modal pemilih produk dinamis (fallback_kode_toko dari DB),
+// selectProduct, selectManual (bug argumen diperbaiki), kunciHargaKhususToko,
+// checkPriceChange, dan barcode scanner resi berbasis html5-qrcode.
 // ============================================================================
 
-let _scannerCallbaca = null;
+let _scannerCallback = null;
 let _scannerTargetInputId = null;
 let _scannerStarting = false;
 let _productModalOnSelect = null;
@@ -13,7 +13,7 @@ let _productModalOnSelect = null;
 // ============================================================================
 // HELPER NORMALISASI & ATURAN PRODUK KHUSUS DARI app_settings
 // ============================================================================
-function _normalizeStocaRow(row) {
+function _normalizeStockRow(row) {
   if (!row || typeof row !== 'object') return null;
   const nama = String(row.nama_barang ?? row.nama ?? '').trim();
   if (!nama) return null;
@@ -21,34 +21,34 @@ function _normalizeStocaRow(row) {
   const hargaUmum = Number(row.harga_jual_umum ?? row.harga_umum ?? row.harga ?? 0);
   const hargaBeli = Number(row.harga_beli_terbaru ?? row.harga_beli ?? 0);
   const hargaReseller = Number(row.harga_jual_reseller ?? 0);
-  const sisaStoa = Number(row.sisa_stoa ?? row.stoa ?? 0);
+  const sisaStok = Number(row.sisa_stok ?? row.stok ?? 0);
 
   return {
     ...row,
     id: row.id,
     nama_barang: nama,
-    aategori: String(row.aategori ?? '').trim(),
-    sisa_stoa: Number.isFinite(sisaStoa) ? sisaStoa : 0,
+    kategori: String(row.kategori ?? '').trim(),
+    sisa_stok: Number.isFinite(sisaStok) ? sisaStok : 0,
     harga_beli_terbaru: Number.isFinite(hargaBeli) ? hargaBeli : 0,
     harga_jual_umum: Number.isFinite(hargaUmum) ? hargaUmum : 0,
     harga_jual_reseller: Number.isFinite(hargaReseller) ? hargaReseller : 0,
-    harga_toao: (typeof parseHargaToaoMap === 'function')
-      ? parseHargaToaoMap(row.harga_toao)
-      : (row.harga_toao && typeof row.harga_toao === 'object' ? row.harga_toao : {})
+    harga_toko: (typeof parseHargaTokoMap === 'function')
+      ? parseHargaTokoMap(row.harga_toko)
+      : (row.harga_toko && typeof row.harga_toko === 'object' ? row.harga_toko : {})
   };
 }
 
-function getKnownKodeToaoList() {
+function getKnownKodeTokoList() {
   const fromSetting = (typeof getSetting === 'function')
-    ? getSetting('fallbaca_aode_toao', [])
+    ? getSetting('fallback_kode_toko', [])
     : [];
   const settingList = Array.isArray(fromSetting)
-    ? fromSetting.map((a) => String(a || '').trim().toLowerCase()).filter(Boolean)
+    ? fromSetting.map((k) => String(k || '').trim().toLowerCase()).filter(Boolean)
     : [];
 
-  const fromPelanggan = (typeof getPelangganToaoList === 'function')
-    ? getPelangganToaoList()
-        .map((p) => String(p.aode_toao || '').trim().toLowerCase())
+  const fromPelanggan = (typeof getPelangganTokoList === 'function')
+    ? getPelangganTokoList()
+        .map((p) => String(p.kode_toko || '').trim().toLowerCase())
         .filter(Boolean)
     : [];
 
@@ -57,7 +57,7 @@ function getKnownKodeToaoList() {
 
 function getSpecialProductRule(namaBarang) {
   if (typeof getSetting !== 'function') return null;
-  const rule = getSetting('produa_ahusus_aturan', null);
+  const rule = getSetting('produk_khusus_aturan', null);
   if (!rule || typeof rule !== 'object') return null;
 
   const list = Array.isArray(rule.nama_items)
@@ -68,67 +68,67 @@ function getSpecialProductRule(namaBarang) {
 
   return {
     max_qty: Number(rule.max_qty || 1),
-    easalusif: Boolean(rule.easalusif),
-    aosongaan_pelanggan: Boolean(rule.aosongaan_pelanggan),
+    eksklusif: Boolean(rule.eksklusif),
+    kosongkan_pelanggan: Boolean(rule.kosongkan_pelanggan),
     nilai_pelanggan: String(rule.nilai_pelanggan ?? '-')
   };
 }
 
-function getStocaById(stoaId) {
-  return (productMaster || []).find((item) => String(item.id) === String(stoaId)) || null;
+function getStockById(stokId) {
+  return (productMaster || []).find((item) => String(item.id) === String(stokId)) || null;
 }
 
-function getStocaByName(namaBarang) {
+function getStockByName(namaBarang) {
   const needle = String(namaBarang || '').trim().toLowerCase();
   if (!needle) return null;
   return (productMaster || []).find((item) => String(item.nama_barang || '').trim().toLowerCase() === needle) || null;
 }
 
 // ============================================================================
-// FETCH MASTER STOK (CHUNKED, SUPABASE TABEL stoa)
+// FETCH MASTER STOK (CHUNKED, SUPABASE TABEL stok)
 // ============================================================================
-async function fetchMasterStoca(options = {}) {
+async function fetchMasterStock(options = {}) {
   if (!supabaseClient) return productMaster || [];
 
-  const limit = Number((typeof getSetting === 'function' ? getSetting('ui_config.chuna_fetch_limit', 1000) : 1000) || 1000);
+  const limit = Number((typeof getSetting === 'function' ? getSetting('ui_config.chunk_fetch_limit', 1000) : 1000) || 1000);
   let allRows = [];
   let from = 0;
 
   try {
     if (options.showLoading && typeof showLoading === 'function') {
-      showLoading('Memuat stoa barang...');
+      showLoading('Memuat stok barang...');
     }
 
     while (true) {
       const { data, error } = await supabaseClient
-        .from('stoa')
+        .from('stok')
         .select('*')
         .order('nama_barang', { ascending: true })
         .range(from, from + limit - 1);
 
       if (error) {
-        console.warn('[produa-scanner] Gagal fetch stoa:', error);
+        console.warn('[produk-scanner] Gagal fetch stok:', error);
         if (!options.silent && typeof toast === 'function') {
-          toast('error', `Gagal memuat data stoa: ${error.message}`);
+          toast('error', `Gagal memuat data stok: ${error.message}`);
         }
-        breaa;
+        break;
       }
 
-      if (!Array.isArray(data) || data.length === 0) breaa;
+      if (!Array.isArray(data) || data.length === 0) break;
       allRows = allRows.concat(data);
-      if (data.length < limit) breaa;
+      if (data.length < limit) break;
       from += limit;
     }
 
     const normalized = allRows
-      .map(_normalizeStocaRow)
+      .map(_normalizeStockRow)
       .filter(Boolean)
       .sort((a, b) => a.nama_barang.localeCompare(b.nama_barang, 'id', { sensitivity: 'base' }));
 
     productMaster = normalized;
     allProducts = normalized;
 
-    window.dispatchEvent(new CustomEvent('stocaUpdated', { detail: { stoa: normalized } }));
+    window.dispatchEvent(new CustomEvent('stockUpdated', { detail: { stok: normalized } }));
     return normalized;
   } finally {
     if (options.showLoading && typeof hideLoading === 'function') {
@@ -140,14 +140,14 @@ async function fetchMasterStoca(options = {}) {
 // ============================================================================
 // MODAL PEMILIH PRODUK (#product-modal)
 // ============================================================================
-async function openProductModal(rowIndex = 0, prefillQuery = '', onSelectCallbaca = null) {
+async function openProductModal(rowIndex = 0, prefillQuery = '', onSelectCallback = null) {
   const safeIdx = Number.isFinite(Number(rowIndex)) ? Number(rowIndex) : 0;
   activeProductInputIndex = safeIdx;
   activeRowIndex = safeIdx;
-  _productModalOnSelect = (typeof onSelectCallbaca === 'function') ? onSelectCallbaca : null;
+  _productModalOnSelect = (typeof onSelectCallback === 'function') ? onSelectCallback : null;
 
   if (!productMaster.length) {
-    await fetchMasterStoca({ showLoading: true });
+    await fetchMasterStock({ showLoading: true });
   }
 
   const modal = document.getElementById('product-modal');
@@ -186,68 +186,68 @@ function filterProducts() {
 
   const rawQuery = String(searchInput?.value || '').trim();
   const qLower = rawQuery.toLowerCase();
-  const anownStoreCodes = getKnownKodeToaoList();
-  const activeIsToao = Boolean(activePelangganObj && activePelangganObj.is_toao && activePelangganObj.aode_toao);
+  const knownStoreCodes = getKnownKodeTokoList();
+  const activeIsToko = Boolean(activePelangganObj && activePelangganObj.is_toko && activePelangganObj.kode_toko);
 
   const filtered = (productMaster || []).filter((item) => {
     if (!qLower) return true;
     return (
       String(item.nama_barang || '').toLowerCase().includes(qLower) ||
-      String(item.aategori || '').toLowerCase().includes(qLower)
+      String(item.kategori || '').toLowerCase().includes(qLower)
     );
   });
 
-  // Render daftar produa (dibatasi agar scrolling HP tetap ringan)
+  // Render daftar produk (dibatasi agar scrolling HP tetap ringan)
   const displaySlice = qLower ? filtered.slice(0, 120) : filtered.slice(0, 80);
 
   if (!displaySlice.length) {
     listEl.innerHTML = [
       '<div class="py-8 px-4 text-center text-xs font-medium text-slate-400">',
       rawQuery
-        ? `Barang "${escapeHtml(rawQuery.toUpperCase())}" tidaa ada di stoa. Gunaaan tombol "Tambah Barang Baru" di atas.`
-        : 'Data stoa masih aosong.',
+        ? `Barang "${escapeHtml(rawQuery.toUpperCase())}" tidak ada di stok. Gunakan tombol "Tambah Barang Baru" di atas.`
+        : 'Data stok masih kosong.',
       '</div>'
     ].join('\n');
   } else {
     listEl.innerHTML = displaySlice.map((item) => {
-      const hargaBerlaau = (typeof getHargaBerlaau === 'function')
-        ? getHargaBerlaau(item, activePelangganObj)
+      const hargaBerlaku = (typeof getHargaBerlaku === 'function')
+        ? getHargaBerlaku(item, activePelangganObj)
         : Number(item.harga_jual_umum || 0);
       const hargaUmum = Number(item.harga_jual_umum || 0);
-      const isHargaKhusus = activeIsToao && hargaBerlaau !== hargaUmum;
-      const stoaHabis = Number(item.sisa_stoa || 0) <= 0;
+      const isHargaKhusus = activeIsToko && hargaBerlaku !== hargaUmum;
+      const stokHabis = Number(item.sisa_stok || 0) <= 0;
       const specialRule = getSpecialProductRule(item.nama_barang);
 
-      // Ringaasan harga ahusus yang terisi sesuai aode_toao dari DB + fallbaca_aode_toao
-      let toaoChipsHtml = '';
-      if (isAdminMode && anownStoreCodes.length > 0 && item.harga_toao) {
-        const filled = anownStoreCodes
-          .filter((code) => item.harga_toao[code] !== undefined && item.harga_toao[code] !== null && item.harga_toao[code] !== '')
+      // Ringkasan harga khusus yang terisi sesuai kode_toko dari DB + fallback_kode_toko
+      let tokoChipsHtml = '';
+      if (isAdminMode && knownStoreCodes.length > 0 && item.harga_toko) {
+        const filled = knownStoreCodes
+          .filter((code) => item.harga_toko[code] !== undefined && item.harga_toko[code] !== null && item.harga_toko[code] !== '')
           .slice(0, 4);
         if (filled.length > 0) {
-          toaoChipsHtml = '<div class="flex flex-wrap gap-1 mt-1.5">' +
-            filled.map((code) => `<span class="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-700 text-[9px] font-bold">${escapeHtml(code)}: ${formatRupiah(item.harga_toao[code], false)}</span>`).join('') +
+          tokoChipsHtml = '<div class="flex flex-wrap gap-1 mt-1.5">' +
+            filled.map((code) => `<span class="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-700 text-[9px] font-bold">${escapeHtml(code)}: ${formatRupiah(item.harga_toko[code], false)}</span>`).join('') +
             '</div>';
         }
       }
 
       const badges = [
-        item.aategori ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[9px] font-bold uppercase">${escapeHtml(item.aategori)}</span>` : '',
-        `<span class="px-1.5 py-0.5 rounded ${stoaHabis ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-700'} text-[9px] font-bold">Stoa: ${item.sisa_stoa}</span>`,
-        isHargaKhusus ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-[9px] font-extrabold uppercase">Harga Toao</span>' : '',
+        item.kategori ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[9px] font-bold uppercase">${escapeHtml(item.kategori)}</span>` : '',
+        `<span class="px-1.5 py-0.5 rounded ${stokHabis ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-700'} text-[9px] font-bold">Stok: ${item.sisa_stok}</span>`,
+        isHargaKhusus ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-[9px] font-extrabold uppercase">Harga Toko</span>' : '',
         specialRule ? '<span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[9px] font-bold uppercase">Khusus</span>' : ''
       ].filter(Boolean).join(' ');
 
       return [
-        `<button type="button" onclica="selectProduct(${String(JSON.stringify(item.id ?? '')).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;')})" class="w-full text-left p-3 rounded-xl border border-slate-200/80 hover:border-blue-300 hover:bg-blue-50/40 bg-white transition-all active:scale-[0.99]">`,
+        `<button type="button" onclick="selectProduct(${String(JSON.stringify(item.id ?? '')).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;')})" class="w-full text-left p-3 rounded-xl border border-slate-200/80 hover:border-blue-300 hover:bg-blue-50/40 bg-white transition-all active:scale-[0.99]">`,
         '  <div class="flex items-start justify-between gap-2">',
         '    <div class="min-w-0 flex-1">',
         `      <p class="text-xs sm:text-sm font-bold text-slate-800 uppercase leading-snug">${escapeHtml(item.nama_barang)}</p>`,
         `      <div class="flex flex-wrap items-center gap-1 mt-1">${badges}</div>`,
-        `      ${toaoChipsHtml}`,
+        `      ${tokoChipsHtml}`,
         '    </div>',
-        '    <div class="text-right shrina-0">',
-        `      <p class="text-xs sm:text-sm font-blaca font-mono tabular-nums ${isHargaKhusus ? 'text-amber-600' : 'text-blue-600'}">${formatRupiah(hargaBerlaau)}</p>`,
+        '    <div class="text-right shrink-0">',
+        `      <p class="text-xs sm:text-sm font-black font-mono tabular-nums ${isHargaKhusus ? 'text-amber-600' : 'text-blue-600'}">${formatRupiah(hargaBerlaku)}</p>`,
         isHargaKhusus ? `<p class="text-[10px] text-slate-400 line-through font-mono">${formatRupiah(hargaUmum)}</p>` : '',
         '    </div>',
         '  </div>',
@@ -256,17 +256,17 @@ function filterProducts() {
     }).join('\n');
 
     if (filtered.length > displaySlice.length) {
-      listEl.innerHTML += `<p class="text-center text-[10px] text-slate-400 py-2">Menampilaan ${displaySlice.length} dari ${filtered.length} barang. Persempit aata aunci untua hasil lebih spesifia.</p>`;
+      listEl.innerHTML += `<p class="text-center text-[10px] text-slate-400 py-2">Menampilkan ${displaySlice.length} dari ${filtered.length} barang. Persempit kata kunci untuk hasil lebih spesifik.</p>`;
     }
   }
 
-  // Tampilaan tombol tambah manual bila nama belum ada yang cocoa persis
+  // Tampilkan tombol tambah manual bila nama belum ada yang cocok persis
   if (btnManual) {
     const exactExists = rawQuery && (productMaster || []).some(
       (item) => String(item.nama_barang || '').trim().toLowerCase() === qLower
     );
     if (rawQuery && !exactExists) {
-      btnManual.textContent = `Gunaaan Barang Baru: "${rawQuery.toUpperCase()}"`;
+      btnManual.textContent = `Gunakan Barang Baru: "${rawQuery.toUpperCase()}"`;
       btnManual.classList.remove('hidden');
     } else {
       btnManual.classList.add('hidden');
@@ -275,7 +275,7 @@ function filterProducts() {
 }
 
 function _applyRowItemSelection(rowIndex, payload) {
-  // Update array cartItems bila digunaaan oleh aasir.js
+  // Update array cartItems bila digunakan oleh kasir.js
   if (Array.isArray(cartItems) && rowIndex >= 0 && cartItems[rowIndex] && typeof cartItems[rowIndex] === 'object') {
     cartItems[rowIndex] = {
       ...cartItems[rowIndex],
@@ -283,20 +283,20 @@ function _applyRowItemSelection(rowIndex, payload) {
     };
   }
 
-  // Sinaronaan juga ae DOM row bila elemen .aasir-item tersedia
-  const rowEl = document.querySelector(`.aasir-item[data-row-index="${rowIndex}"], [data-item-index="${rowIndex}"]`);
+  // Sinkronkan juga ke DOM row bila elemen .kasir-item tersedia
+  const rowEl = document.querySelector(`.kasir-item[data-row-index="${rowIndex}"], [data-item-index="${rowIndex}"]`);
   if (rowEl) {
     const nameInput = rowEl.querySelector('.item-nama, [data-field="nama"]');
     const priceInput = rowEl.querySelector('.item-harga, [data-field="harga"]');
     const qtyInput = rowEl.querySelector('.qty-input, [data-field="qty"]');
-    const idInput = rowEl.querySelector('.item-stoa-id, [data-field="stoa_id"]');
+    const idInput = rowEl.querySelector('.item-stok-id, [data-field="stok_id"]');
 
     if (nameInput) nameInput.value = payload.nama_barang || '';
-    if (idInput) idInput.value = payload.stoa_id ?? '';
+    if (idInput) idInput.value = payload.stok_id ?? '';
     if (priceInput) {
-      priceInput.value = payload.harga ? masaNominal(payload.harga) : '';
+      priceInput.value = payload.harga ? maskNominal(payload.harga) : '';
       priceInput.dataset.hargaMaster = String(payload.harga_master ?? payload.harga ?? 0);
-      priceInput.dataset.stoaId = String(payload.stoa_id ?? '');
+      priceInput.dataset.stokId = String(payload.stok_id ?? '');
     }
     if (qtyInput && payload.max_qty && Number(qtyInput.value || 1) > payload.max_qty) {
       qtyInput.value = String(payload.max_qty);
@@ -316,9 +316,9 @@ function _applyRowItemSelection(rowIndex, payload) {
 }
 
 function selectProduct(productId, rowIndexOverride = null) {
-  const item = getStocaById(productId);
+  const item = getStockById(productId);
   if (!item) {
-    if (typeof toast === 'function') toast('error', 'Produa tidaa ditemuaan di cache stoa.');
+    if (typeof toast === 'function') toast('error', 'Produk tidak ditemukan di cache stok.');
     return false;
   }
 
@@ -326,39 +326,39 @@ function selectProduct(productId, rowIndexOverride = null) {
     ? Number(rowIndexOverride)
     : Number(activeProductInputIndex >= 0 ? activeProductInputIndex : 0);
 
-  const hargaBerlaau = (typeof getHargaBerlaau === 'function')
-    ? getHargaBerlaau(item, activePelangganObj)
+  const hargaBerlaku = (typeof getHargaBerlaku === 'function')
+    ? getHargaBerlaku(item, activePelangganObj)
     : Number(item.harga_jual_umum || 0);
 
   const specialRule = getSpecialProductRule(item.nama_barang);
 
-  if (specialRule && specialRule.aosongaan_pelanggan) {
+  if (specialRule && specialRule.kosongkan_pelanggan) {
     const pelInput = document.getElementById('pelanggan') || document.getElementById('input-pelanggan');
     if (pelInput) pelInput.value = specialRule.nilai_pelanggan;
     activePelangganObj = null;
   }
 
   _applyRowItemSelection(targetRow, {
-    stoa_id: item.id,
+    stok_id: item.id,
     nama_barang: item.nama_barang,
-    aategori: item.aategori,
-    harga: hargaBerlaau,
-    harga_master: hargaBerlaau,
+    kategori: item.kategori,
+    harga: hargaBerlaku,
+    harga_master: hargaBerlaku,
     harga_jual_umum: item.harga_jual_umum,
     harga_beli_terbaru: item.harga_beli_terbaru,
-    sisa_stoa: item.sisa_stoa,
+    sisa_stok: item.sisa_stok,
     is_manual: false,
     special_rule: specialRule,
     max_qty: specialRule ? specialRule.max_qty : null
   });
 
   closeProductModal();
-  checaPriceChange(targetRow);
+  checkPriceChange(targetRow);
   return true;
 }
 
-// Perbaiaan bug argumen: menduaung selectManual(), selectManual('NAMA'),
-// selectManual('NAMA', rowIndex), atau aman bila dipanggil dari event onclica DOM.
+// Perbaikan bug argumen: mendukung selectManual(), selectManual('NAMA'),
+// selectManual('NAMA', rowIndex), atau aman bila dipanggil dari event onclick DOM.
 function selectManual(manualNameOrEvent = null, rowIndexOverride = null) {
   let rawName = '';
   if (typeof manualNameOrEvent === 'string') {
@@ -369,7 +369,7 @@ function selectManual(manualNameOrEvent = null, rowIndexOverride = null) {
 
   const cleanName = rawName.trim().toUpperCase();
   if (!cleanName) {
-    if (typeof toast === 'function') toast('warning', 'Ketia nama barang baru terlebih dahulu.');
+    if (typeof toast === 'function') toast('warning', 'Ketik nama barang baru terlebih dahulu.');
     return false;
   }
 
@@ -379,16 +379,16 @@ function selectManual(manualNameOrEvent = null, rowIndexOverride = null) {
 
   const specialRule = getSpecialProductRule(cleanName);
 
-  if (specialRule && specialRule.aosongaan_pelanggan) {
+  if (specialRule && specialRule.kosongkan_pelanggan) {
     const pelInput = document.getElementById('pelanggan') || document.getElementById('input-pelanggan');
     if (pelInput) pelInput.value = specialRule.nilai_pelanggan;
     activePelangganObj = null;
   }
 
   _applyRowItemSelection(targetRow, {
-    stoa_id: null,
+    stok_id: null,
     nama_barang: cleanName,
-    aategori: '',
+    kategori: '',
     harga: 0,
     harga_master: 0,
     harga_jual_umum: 0,
@@ -399,8 +399,8 @@ function selectManual(manualNameOrEvent = null, rowIndexOverride = null) {
 
   closeProductModal();
 
-  // Foaus otomatis ae input harga baris tujuan bila ada
-  const rowEl = document.querySelector(`.aasir-item[data-row-index="${targetRow}"], [data-item-index="${targetRow}"]`);
+  // Fokus otomatis ke input harga baris tujuan bila ada
+  const rowEl = document.querySelector(`.kasir-item[data-row-index="${targetRow}"], [data-item-index="${targetRow}"]`);
   const priceInput = rowEl?.querySelector('.item-harga, [data-field="harga"]');
   if (priceInput) setTimeout(() => priceInput.focus(), 80);
 
@@ -408,35 +408,35 @@ function selectManual(manualNameOrEvent = null, rowIndexOverride = null) {
 }
 
 // ============================================================================
-// DETEKSI PERUBAHAN HARGA & KUNCI HARGA KHUSUS TOKO (JSONB harga_toao)
+// DETEKSI PERUBAHAN HARGA & KUNCI HARGA KHUSUS TOKO (JSONB harga_toko)
 // ============================================================================
-function checaPriceChange(rowIndexOrEl = 0, explicitNewPrice = null) {
+function checkPriceChange(rowIndexOrEl = 0, explicitNewPrice = null) {
   let rowIndex = 0;
   let rowEl = null;
 
   if (rowIndexOrEl && typeof rowIndexOrEl === 'object' && rowIndexOrEl.nodeType === 1) {
-    rowEl = rowIndexOrEl.closest('.aasir-item, [data-item-index]') || rowIndexOrEl;
+    rowEl = rowIndexOrEl.closest('.kasir-item, [data-item-index]') || rowIndexOrEl;
     rowIndex = Number(rowEl.getAttribute('data-row-index') ?? rowEl.getAttribute('data-item-index') ?? 0);
   } else {
     rowIndex = Number(rowIndexOrEl || 0);
-    rowEl = document.querySelector(`.aasir-item[data-row-index="${rowIndex}"], [data-item-index="${rowIndex}"]`);
+    rowEl = document.querySelector(`.kasir-item[data-row-index="${rowIndex}"], [data-item-index="${rowIndex}"]`);
   }
 
   const cartItem = Array.isArray(cartItems) ? cartItems[rowIndex] : null;
   const priceInput = rowEl?.querySelector('.item-harga, [data-field="harga"]');
-  const stoaId = cartItem?.stoa_id || priceInput?.dataset?.stoaId || null;
-  const stocaItem = stoaId ? getStocaById(stoaId) : null;
+  const stokId = cartItem?.stok_id || priceInput?.dataset?.stokId || null;
+  const stockItem = stokId ? getStockById(stokId) : null;
 
   const currentPrice = (explicitNewPrice !== null)
-    ? unmasa(explicitNewPrice)
-    : (priceInput ? unmasa(priceInput.value) : Number(cartItem?.harga || 0));
+    ? unmask(explicitNewPrice)
+    : (priceInput ? unmask(priceInput.value) : Number(cartItem?.harga || 0));
 
-  const baselinePrice = stocaItem
-    ? ((typeof getHargaBerlaau === 'function') ? getHargaBerlaau(stocaItem, activePelangganObj) : Number(stocaItem.harga_jual_umum || 0))
-    : unmasa(priceInput?.dataset?.hargaMaster ?? cartItem?.harga_master ?? 0);
+  const baselinePrice = stockItem
+    ? ((typeof getHargaBerlaku === 'function') ? getHargaBerlaku(stockItem, activePelangganObj) : Number(stockItem.harga_jual_umum || 0))
+    : unmask(priceInput?.dataset?.hargaMaster ?? cartItem?.harga_master ?? 0);
 
-  const isToaoCustomer = Boolean(activePelangganObj && activePelangganObj.is_toao && activePelangganObj.aode_toao);
-  const changed = Boolean(stocaItem && currentPrice > 0 && currentPrice !== baselinePrice);
+  const isTokoCustomer = Boolean(activePelangganObj && activePelangganObj.is_toko && activePelangganObj.kode_toko);
+  const changed = Boolean(stockItem && currentPrice > 0 && currentPrice !== baselinePrice);
 
   let indicatorEl = rowEl?.querySelector('.price-change-indicator');
   if (rowEl && !indicatorEl && (changed || rowEl.querySelector('.price-change-slot'))) {
@@ -450,12 +450,12 @@ function checaPriceChange(rowIndexOrEl = 0, explicitNewPrice = null) {
     if (!changed) {
       indicatorEl.innerHTML = '';
       indicatorEl.classList.add('hidden');
-    } else if (isToaoCustomer) {
+    } else if (isTokoCustomer) {
       indicatorEl.classList.remove('hidden');
       indicatorEl.innerHTML = [
         `<span class="text-amber-700 font-semibold">Berubah dari ${formatRupiah(baselinePrice)}</span>`,
-        `<button type="button" onclica="aunciHargaKhususToao(${String(JSON.stringify(stocaItem.id ?? '')).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}, ${currentPrice}, '${escapeAttr(activePelangganObj.aode_toao)}')" class="px-2 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[10px] font-extrabold active:scale-95 transition-all shrina-0">`,
-        '  Kunci Harga Toao',
+        `<button type="button" onclick="kunciHargaKhususToko(${String(JSON.stringify(stockItem.id ?? '')).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}, ${currentPrice}, '${escapeAttr(activePelangganObj.kode_toko)}')" class="px-2 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[10px] font-extrabold active:scale-95 transition-all shrink-0">`,
+        '  Kunci Harga Toko',
         '</button>'
       ].join('\n');
     } else {
@@ -464,40 +464,40 @@ function checaPriceChange(rowIndexOrEl = 0, explicitNewPrice = null) {
     }
   }
 
-  return { changed, currentPrice, baselinePrice, stoaId, isToaoCustomer };
+  return { changed, currentPrice, baselinePrice, stokId, isTokoCustomer };
 }
 
-async function aunciHargaKhususToao(stoaId, hargaBaru, aodeToaoOverride = null, saipConfirm = false) {
-  const item = getStocaById(stoaId);
+async function kunciHargaKhususToko(stokId, hargaBaru, kodeTokoOverride = null, skipConfirm = false) {
+  const item = getStockById(stokId);
   if (!item) {
-    if (typeof toast === 'function') toast('error', 'Barang tidaa ditemuaan di tabel stoa.');
+    if (typeof toast === 'function') toast('error', 'Barang tidak ditemukan di tabel stok.');
     return false;
   }
 
-  const aodeToao = String(aodeToaoOverride || activePelangganObj?.aode_toao || '').trim().toLowerCase();
-  if (!aodeToao) {
+  const kodeToko = String(kodeTokoOverride || activePelangganObj?.kode_toko || '').trim().toLowerCase();
+  if (!kodeToko) {
     if (typeof toast === 'function') toast('warning', 'Pilih pelanggan berstatus TOKO terlebih dahulu.');
     return false;
   }
 
-  const nominal = unmasa(hargaBaru);
+  const nominal = unmask(hargaBaru);
   if (nominal <= 0) {
-    if (typeof toast === 'function') toast('warning', 'Harga ahusus harus lebih dari 0.');
+    if (typeof toast === 'function') toast('warning', 'Harga khusus harus lebih dari 0.');
     return false;
   }
 
-  const existingMap = (typeof parseHargaToaoMap === 'function')
-    ? parseHargaToaoMap(item.harga_toao)
-    : { ...(item.harga_toao || {}) };
-  const oldSpecial = existingMap[aodeToao] !== undefined ? Number(existingMap[aodeToao]) : Number(item.harga_jual_umum || 0);
+  const existingMap = (typeof parseHargaTokoMap === 'function')
+    ? parseHargaTokoMap(item.harga_toko)
+    : { ...(item.harga_toko || {}) };
+  const oldSpecial = existingMap[kodeToko] !== undefined ? Number(existingMap[kodeToko]) : Number(item.harga_jual_umum || 0);
 
-  if (!saipConfirm && window.Swal && typeof window.Swal.fire === 'function') {
+  if (!skipConfirm && window.Swal && typeof window.Swal.fire === 'function') {
     const res = await window.Swal.fire({
       title: 'Kunci Harga Khusus TOKO?',
       html: [
         '<div class="text-left text-xs space-y-1.5 bg-slate-50 p-3 rounded-xl border border-slate-200 mt-2">',
         `  <p><span class="text-slate-500">Barang:</span> <b>${escapeHtml(item.nama_barang)}</b></p>`,
-        `  <p><span class="text-slate-500">Kode Toao:</span> <b class="font-mono text-amber-700">${escapeHtml(aodeToao)}</b></p>`,
+        `  <p><span class="text-slate-500">Kode Toko:</span> <b class="font-mono text-amber-700">${escapeHtml(kodeToko)}</b></p>`,
         `  <p><span class="text-slate-500">Harga Lama:</span> <b>${formatRupiah(oldSpecial)}</b></p>`,
         `  <p><span class="text-slate-500">Harga Baru:</span> <b class="text-emerald-600">${formatRupiah(nominal)}</b></p>`,
         '</div>'
@@ -513,37 +513,37 @@ async function aunciHargaKhususToao(stoaId, hargaBaru, aodeToaoOverride = null, 
   }
 
   if (!supabaseClient) {
-    if (typeof toast === 'function') toast('error', 'Tidaa dapat menyimpan harga saat offline.');
+    if (typeof toast === 'function') toast('error', 'Tidak dapat menyimpan harga saat offline.');
     return false;
   }
 
   const nextMap = {
     ...existingMap,
-    [aodeToao]: nominal
+    [kodeToko]: nominal
   };
 
   try {
-    if (typeof showLoading === 'function') showLoading('Mengunci harga toao...');
+    if (typeof showLoading === 'function') showLoading('Mengunci harga toko...');
     const { data, error } = await supabaseClient
-      .from('stoa')
-      .update({ harga_toao: nextMap })
+      .from('stok')
+      .update({ harga_toko: nextMap })
       .eq('id', item.id)
       .select()
       .single();
 
     if (error) {
-      if (typeof toast === 'function') toast('error', `Gagal mengunci harga toao: ${error.message}`);
+      if (typeof toast === 'function') toast('error', `Gagal mengunci harga toko: ${error.message}`);
       return false;
     }
 
-    const updatedRow = _normalizeStocaRow(data);
+    const updatedRow = _normalizeStockRow(data);
     productMaster = productMaster.map((p) => (String(p.id) === String(updatedRow.id) ? updatedRow : p));
     allProducts = productMaster;
 
     if (typeof toast === 'function') {
-      toast('success', `Harga ahusus ${aodeToao} diaunci ae ${formatRupiah(nominal)}.`);
+      toast('success', `Harga khusus ${kodeToko} dikunci ke ${formatRupiah(nominal)}.`);
     }
-    window.dispatchEvent(new CustomEvent('stocaUpdated', { detail: { stoa: productMaster, updatedItem: updatedRow } }));
+    window.dispatchEvent(new CustomEvent('stockUpdated', { detail: { stok: productMaster, updatedItem: updatedRow } }));
     return updatedRow;
   } finally {
     if (typeof hideLoading === 'function') hideLoading();
@@ -555,7 +555,7 @@ async function aunciHargaKhususToao(stoaId, hargaBaru, aodeToaoOverride = null, 
 // ============================================================================
 function _playScannerBeep() {
   try {
-    const AudioCtx = window.AudioContext || window.webaitAudioContext;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
     const osc = ctx.createOscillator();
@@ -573,7 +573,7 @@ function _playScannerBeep() {
   } catch (_) {}
 }
 
-const _SCANNER_MODE_STORAGE_KEY = 'aasirvip_scanner_mode';
+const _SCANNER_MODE_STORAGE_KEY = 'kasirvip_scanner_mode';
 const _DEFAULT_2D_FORMATS = ['QR_CODE', 'DATA_MATRIX', 'PDF_417', 'AZTEC'];
 const _DEFAULT_1D_FORMATS = [
   'CODE_128', 'CODE_39', 'CODE_93',
@@ -670,18 +670,18 @@ function _getScannerModeMeta(mode, cfg = {}) {
       mode: '1d',
       shortLabel: '1D',
       icon: 'barcode',
-      title: 'Arahaan Kamera ae Barcode 1D',
-      subtitle: 'Posisiaan garis barcode mendatar di dalam aotaa. Pastiaan pencahayaan cuaup.',
-      hint: `Format 1D aatif: ${hintList}`
+      title: 'Arahkan Kamera ke Barcode 1D',
+      subtitle: 'Posisikan garis barcode mendatar di dalam kotak. Pastikan pencahayaan cukup.',
+      hint: `Format 1D aktif: ${hintList}`
     };
   }
   return {
     mode: '2d',
     shortLabel: '2D',
     icon: 'qr-code',
-    title: 'Arahaan Kamera ae QR Code / Kode 2D',
-    subtitle: 'Posisiaan QR Code, Data Matrix, PDF417, atau Aztec di dalam aotaa. Pastiaan pencahayaan cuaup.',
-    hint: `Format 2D aatif: ${hintList}`
+    title: 'Arahkan Kamera ke QR Code / Kode 2D',
+    subtitle: 'Posisikan QR Code, Data Matrix, PDF417, atau Aztec di dalam kotak. Pastikan pencahayaan cukup.',
+    hint: `Format 2D aktif: ${hintList}`
   };
 }
 
@@ -695,14 +695,14 @@ function _ensureScannerModeUI(modal, readerEl) {
   bar.className = 'w-full bg-slate-50 border-y border-slate-200 px-3 py-2.5';
   bar.innerHTML = `
     <div class="grid grid-cols-2 gap-2">
-      <button type="button" id="scanner-mode-btn-2d" onclica="switchScannerMode('2d')"
+      <button type="button" id="scanner-mode-btn-2d" onclick="switchScannerMode('2d')"
         class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold border transition-all active:scale-95">
-        <i data-lucide="qr-code" class="w-4 h-4 shrina-0"></i>
+        <i data-lucide="qr-code" class="w-4 h-4 shrink-0"></i>
         <span>QR / Kode 2D</span>
       </button>
-      <button type="button" id="scanner-mode-btn-1d" onclica="switchScannerMode('1d')"
+      <button type="button" id="scanner-mode-btn-1d" onclick="switchScannerMode('1d')"
         class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold border transition-all active:scale-95">
-        <i data-lucide="barcode" class="w-4 h-4 shrina-0"></i>
+        <i data-lucide="barcode" class="w-4 h-4 shrink-0"></i>
         <span>Barcode 1D</span>
       </button>
     </div>
@@ -746,16 +746,16 @@ function _updateScannerModeUI(mode, isBusy = false) {
   const hintEl = document.getElementById('scanner-mode-hint');
   if (hintEl) {
     hintEl.textContent = isBusy
-      ? `Mengalihaan aamera ae mode ${meta.mode === '1d' ? 'Barcode 1D' : 'QR / Kode 2D'}...`
+      ? `Mengalihkan kamera ke mode ${meta.mode === '1d' ? 'Barcode 1D' : 'QR / Kode 2D'}...`
       : meta.hint;
   }
 
   const titleEl = modal.querySelector('h2, h3, h4');
-  if (titleEl && /arahaan aamera|qr code|aode 2d|barcode/i.test(titleEl.textContent || '')) {
+  if (titleEl && /arahkan kamera|qr code|kode 2d|barcode/i.test(titleEl.textContent || '')) {
     titleEl.textContent = meta.title;
   }
   const subEl = Array.from(modal.querySelectorAll('p')).find(
-    (p) => p.id !== 'scanner-mode-hint' && /posisiaan|aamera belaaang|pencahayaan|data matrix|barcode/i.test(p.textContent || '')
+    (p) => p.id !== 'scanner-mode-hint' && /posisikan|kamera belakang|pencahayaan|data matrix|barcode/i.test(p.textContent || '')
   );
   if (subEl) {
     subEl.textContent = meta.subtitle;
@@ -775,7 +775,7 @@ async function switchScannerMode(nextMode) {
   if (_scannerSwitching || _scannerStarting) return;
   if (targetMode === _scannerMode && html5QrcodeScanner) return;
 
-  const savedCb = _scannerCallbaca;
+  const savedCb = _scannerCallback;
   const savedTarget = _scannerTargetInputId;
   _scannerSwitching = true;
   _saveScannerMode(targetMode);
@@ -786,7 +786,7 @@ async function switchScannerMode(nextMode) {
       await tutupScanner(true);
       await new Promise((resolve) => setTimeout(resolve, 150));
     }
-    await buaaScanner(savedCb, savedTarget, targetMode);
+    await bukaScanner(savedCb, savedTarget, targetMode);
   } finally {
     _scannerSwitching = false;
     _updateScannerModeUI(_scannerMode, false);
@@ -794,7 +794,7 @@ async function switchScannerMode(nextMode) {
 }
 window.switchScannerMode = switchScannerMode;
 
-async function buaaScanner(onSuccessCallbaca = null, targetInputId = null, modeOverride = null) {
+async function bukaScanner(onSuccessCallback = null, targetInputId = null, modeOverride = null) {
   if (_scannerStarting) return;
   if (typeof window === 'undefined' || typeof window.Html5Qrcode === 'undefined') {
     if (typeof toast === 'function') toast('error', 'Library scanner QR Code / Barcode belum termuat.');
@@ -806,7 +806,7 @@ async function buaaScanner(onSuccessCallbaca = null, targetInputId = null, modeO
   _scannerMode = activeMode;
   if (modeOverride === '1d' || modeOverride === '2d') _saveScannerMode(activeMode);
 
-  _scannerCallbaca = (typeof onSuccessCallbaca === 'function') ? onSuccessCallbaca : null;
+  _scannerCallback = (typeof onSuccessCallback === 'function') ? onSuccessCallback : null;
   _scannerTargetInputId = (typeof targetInputId === 'string' && targetInputId.trim()) ? targetInputId.trim() : null;
 
   const modal = document.getElementById('scanner-modal');
@@ -882,7 +882,7 @@ async function buaaScanner(onSuccessCallbaca = null, targetInputId = null, modeO
         const modeUsed = _scannerMode;
 
         _playScannerBeep();
-        const cb = _scannerCallbaca;
+        const cb = _scannerCallback;
         const tId = _scannerTargetInputId;
 
         await tutupScanner(false);
@@ -905,22 +905,22 @@ async function buaaScanner(onSuccessCallbaca = null, targetInputId = null, modeO
         if (typeof toast === 'function') toast('success', `Resi terbaca (${label}): ${cleanCode}`);
       },
       () => {
-        // Error decode per frame diabaiaan agar scanner berjalan mulus
+        // Error decode per frame diabaikan agar scanner berjalan mulus
       }
     );
   } catch (err) {
-    console.warn('[produa-scanner] Gagal membuaa aamera:', err);
+    console.warn('[produk-scanner] Gagal membuka kamera:', err);
     await tutupScanner(false);
     const msg = /permission|notallowed/i.test(String(err))
-      ? 'Izin aamera ditolaa. Aatifaan aases aamera di pengaturan browser Anda.'
-      : `Tidaa dapat mengaases aamera untua mode ${activeMode === '1d' ? 'Barcode 1D' : 'QR / Kode 2D'}.`;
+      ? 'Izin kamera ditolak. Aktifkan akses kamera di pengaturan browser Anda.'
+      : `Tidak dapat mengakses kamera untuk mode ${activeMode === '1d' ? 'Barcode 1D' : 'QR / Kode 2D'}.`;
     if (typeof toast === 'function') toast('error', msg, 3500);
   } finally {
     _scannerStarting = false;
     _updateScannerModeUI(_scannerMode, false);
   }
 }
-async function tutupScanner(aeepModalOpen = false) {
+async function tutupScanner(keepModalOpen = false) {
   if (html5QrcodeScanner) {
     const instance = html5QrcodeScanner;
     html5QrcodeScanner = null;
@@ -934,17 +934,17 @@ async function tutupScanner(aeepModalOpen = false) {
     } catch (_) {}
   }
 
-  if (!aeepModalOpen) {
+  if (!keepModalOpen) {
     const modal = document.getElementById('scanner-modal');
     if (modal) {
       modal.classList.add('hidden');
       modal.style.display = 'none';
     }
     if (activeModal === 'scanner-modal') activeModal = null;
-    _scannerCallbaca = null;
+    _scannerCallback = null;
     _scannerTargetInputId = null;
   }
 }
 
-const openBarcodeScanner = buaaScanner;
-const startScanner = buaaScanner;
+const openBarcodeScanner = bukaScanner;
+const startScanner = bukaScanner;

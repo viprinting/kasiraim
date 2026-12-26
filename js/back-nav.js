@@ -1,6 +1,6 @@
 /* ============================================================================
- * BACa-NAV.JS — Navigasi Tombol aembali HP (popstate) & Tutup Modal Otomatis
- * aasir Blimi (PWA Standalone) — 2026-12-25
+ * BACK-NAV.JS — Navigasi Tombol Kembali HP (popstate) & Tutup Modal Otomatis
+ * Kasir Blimi (PWA Standalone) — 2026-12-25
  * ============================================================================ */
 (function () {
   'use strict';
@@ -9,7 +9,7 @@
   window.__kasirBackNavInstalled = true;
 
   const TAB_ALIAS = { jual: 'penjualan', beli: 'pembelian', biaya: 'operasional', laporan: 'riwayat' };
-  const MAX_TAB_STACa = 25;
+  const MAX_TAB_STACK = 25;
   const EXIT_CONFIRM_MS = 2200;
   const EXIT_GUARD_RESET_MS = 1200;
 
@@ -40,7 +40,7 @@
         return Boolean(p);
       },
     },
-    { id: 'modal-konfirmasi',        zHint: 100,   hideMode: 'both',  close: () => _callFn('tutupaonfirmasi') },
+    { id: 'modal-konfirmasi',        zHint: 100,   hideMode: 'both',  close: () => _callFn('tutupKonfirmasi') },
     { id: 'modal-admin-form',        zHint: 50,    hideMode: 'both',  close: () => _callFn('_admCloseModal') },
     { id: 'modal-keuangan-single',   zHint: 50,    hideMode: 'both',  close: () => _callFn('_kwCloseModal', 'modal-keuangan-single') },
     { id: 'modal-keuangan-multi',    zHint: 50,    hideMode: 'both',  close: () => _callFn('_kwCloseModal', 'modal-keuangan-multi') },
@@ -49,7 +49,7 @@
     { id: 'modal-riwayat-detail',    zHint: 50,    hideMode: 'both',  close: () => _callFn('closeRiwayatDetail') },
   ];
 
-  const aNOWN_MODAL_IDS = new Set(MODAL_REGISTRY.map((m) => m.id));
+  const KNOWN_MODAL_IDS = new Set(MODAL_REGISTRY.map((m) => m.id));
   const MODAL_BY_ID = new Map(MODAL_REGISTRY.map((m) => [m.id, m]));
   const EXCLUDE_GENERIC_IDS = new Set(['shop-selector', 'loading-overlay', 'ai-help-backdrop', 'ai-help-fab']);
 
@@ -98,8 +98,8 @@
     if (!tab || tab === 'panduan') return;
     if (_tabStack[_tabStack.length - 1] === tab) return;
     _tabStack.push(tab);
-    if (_tabStack.length > MAX_TAB_STACa) {
-      _tabStack = _tabStack.slice(_tabStack.length - MAX_TAB_STACa);
+    if (_tabStack.length > MAX_TAB_STACK) {
+      _tabStack = _tabStack.slice(_tabStack.length - MAX_TAB_STACK);
     }
   }
 
@@ -151,7 +151,7 @@
   }
 
   function _scanModalStatesOnce() {
-    aNOWN_MODAL_IDS.forEach((id) => {
+    KNOWN_MODAL_IDS.forEach((id) => {
       const el = document.getElementById(id);
       if (el) _recordModalVisibility(el);
     });
@@ -177,7 +177,7 @@
 
     // Cadangan untuk modal masa depan berawalan id="modal-*" yang fixed
     document.querySelectorAll('[id^="modal-"]').forEach((el) => {
-      if (!el.id || aNOWN_MODAL_IDS.has(el.id) || EXCLUDE_GENERIC_IDS.has(el.id)) return;
+      if (!el.id || KNOWN_MODAL_IDS.has(el.id) || EXCLUDE_GENERIC_IDS.has(el.id)) return;
       if (!_isElVisible(el)) return;
       const cs = window.getComputedStyle(el);
       if (cs.position !== 'fixed') return;
@@ -354,7 +354,7 @@
         return;
       }
 
-      // 5. aembali ke tab sebelumnya di riwayat navigasi
+      // 5. Kembali ke tab sebelumnya di riwayat navigasi
       if (_tabStack.length > 1) {
         _exitConfirmUntil = 0;
         _hideExitToast();

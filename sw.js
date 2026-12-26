@@ -1,5 +1,5 @@
 // Namespace cache unik agar tidak bentrok dengan aplikasi kasir lama di domain github.io yang sama
-const CACHE_PREFIX = 'kasiraim-cache-';
+const CACHE_PREFIX = 'kasiraim-cache--fix1';
 const CACHE_NAME = `${CACHE_PREFIX}v1`;
 const APP_SHELL = [
   './',

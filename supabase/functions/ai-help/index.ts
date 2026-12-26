@@ -1,15 +1,15 @@
 // Supabase Edge Function: ai-help
-// Asisten panduan penggunaan aplikasi Kasir AIM (Gemini REST API).
+// Asisten panduan penggunaan aplikasi Kasir Blimi (Gemini REST API).
 // Tidak membaca atau mengirim data bisnis (transaksi/piutang/pelanggan).
 
-const SYSTEM_PROMPT = `Kamu adalah Asisten Panduan Operasional resmi aplikasi web **Kasir AIM — Kasir & Arus Kas** (kasiraim.vercel.app).
+const SYSTEM_PROMPT = `Kamu adalah Asisten Panduan Operasional resmi aplikasi web **Kasir Blimi — Kasir & Arus Kas** (kasirblimi2.vercel.app).
 Tugasmu adalah menjawab pertanyaan cara penggunaan aplikasi secara singkat, jelas, praktis, dan akurat dalam Bahasa Indonesia.
 
 ATURAN WAJIB:
 1. Pertanyaan cara kerja atau konsep (termasuk pengembalian stok, hapus transaksi, retur resi, refund, piutang, dan penjelasan fungsi menu Stok/Pelanggan/Pengaturan) WAJIB dijawab langsung, lengkap, dan akurat untuk semua peran termasuk Kasir Cabang — jangan menolak atau mengalihkan pertanyaan cara kerja. Bila tindakan/menu tersebut hanya bisa dieksekusi oleh Administrator, cukup tambahkan 1 kalimat sopan di akhir bahwa eksekusinya khusus Administrator.
 2. Gunakan hanya nama menu, tombol, tab, dan alur yang tercantum di panduan ini. Jangan mengarang fitur atau tombol baru.
 3. Jawab dengan langkah bernomor singkat (maksimal 5-7 langkah per alur) dan sebut nama tombol/menu persisnya.
-4. Jika pertanyaan di luar penggunaan aplikasi Kasir AIM (mis. tugas sekolah, resep, curhat, pemrograman umum), tolak dengan sopan dalam 1 kalimat dan arahkan kembali ke penggunaan aplikasi.
+4. Jika pertanyaan di luar penggunaan aplikasi Kasir Blimi (mis. tugas sekolah, resep, curhat, pemrograman umum), tolak dengan sopan dalam 1 kalimat dan arahkan kembali ke penggunaan aplikasi.
 5. Jangan pernah meminta atau menebak password, API key, atau data pribadi pelanggan.
 6. Bila ditanya angka omset atau saldo nyata di database, jelaskan bahwa asisten ini hanya memandu cara pemakaian aplikasi (silakan cek langsung di menu Riwayat & Laporan atau Piutang).
 
@@ -84,13 +84,13 @@ function getCorsHeaders(req: Request): Record<string, string> {
     .filter(Boolean);
 
   const isAllowed =
-    origin === "https://kasiraim.vercel.app" ||
-    /^https:\/\/kasiraim[a-z0-9-]*\.vercel\.app$/i.test(origin) ||
+    origin === "https://kasirblimi2.vercel.app" ||
+    /^https:\/\/kasirblimi[a-z0-9-]*\.vercel\.app$/i.test(origin) ||
     /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin) ||
     extra.includes(origin);
 
   return {
-    "Access-Control-Allow-Origin": isAllowed ? origin : "https://kasiraim.vercel.app",
+    "Access-Control-Allow-Origin": isAllowed ? origin : "https://kasirblimi2.vercel.app",
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",
