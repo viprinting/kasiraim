@@ -1,9 +1,9 @@
 {
-  "id": "./?app=kasirvip",
-  "name": "Kasir Blimi — Kasir & Arus Kas",
-  "short_name": "Kasir Blimi",
-  "description": "Aplikasi kasir, transaksi, stok, dan arus kas Kasir Blimi.",
-  "start_url": "./index.html?app=kasirvip",
+  "id": "./?app=kasiraim",
+  "name": "Kasir AIM — Kasir & Arus Kas",
+  "short_name": "Kasir AIM",
+  "description": "Aplikasi kasir, transaksi, stok, dan arus kas Kasir AIM.",
+  "start_url": "./index.html?app=kasiraim",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
@@ -17,13 +17,13 @@
   ],
   "icons": [
     {
-      "src": "./icon-192x192.png?v=20261221-vip1",
+      "src": "./icon-192x192.png?v=20261226-aim1",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icon-512x512.png?v=20261221-vip1",
+      "src": "./icon-512x512.png?v=20261226-aim1",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"

@@ -14,8 +14,8 @@ function isOriginAllowed(origin: string): boolean {
     .map((s) => s.trim())
     .filter(Boolean);
   return (
-    origin === "https://kasirblimi2.vercel.app" ||
-    /^https:\/\/kasirblimi[a-z0-9-]*\.vercel\.app$/i.test(origin) ||
+    origin === "https://kasiraim.vercel.app" ||
+    /^https:\/\/kasiraim[a-z0-9-]*\.vercel\.app$/i.test(origin) ||
     /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin) ||
     extra.includes(origin)
   );
@@ -23,7 +23,7 @@ function isOriginAllowed(origin: string): boolean {
 
 function getCorsHeaders(origin: string, allowed: boolean): Record<string, string> {
   return {
-    "Access-Control-Allow-Origin": allowed && origin ? origin : "https://kasirblimi2.vercel.app",
+    "Access-Control-Allow-Origin": allowed && origin ? origin : "https://kasiraim.vercel.app",
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",

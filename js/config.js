@@ -4,8 +4,8 @@
 // Semua identitas toko, versi, warna, dan URL integrasi dibaca dari database.
 // ============================================================================
 
-const SUPABASE_URL = 'https://kpnknwizyzdyefrpwyjh.supabase.co';
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtwbmtud2l6eXpkeWVmcnB3eWpoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0ODEyNTEsImV4cCI6MjExMzA1NzI1MX0.xKlUop3iDBNZu_wWOZB0elsvarkp9QBSle55NUhKo34';
+const SUPABASE_URL = 'https://bnelxbeecuzhqusgncrn.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJuZWx4YmVlY3V6aHF1c2duY3JuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyNDAzNTEsImV4cCI6MjExMzgxNjM1MX0.aF4SzSHXceP5xA8wivF1-EUDeMqwZp8RhCyatiMW8bM';
 
 // Inisialisasi klien Supabase (aman bila CDN gagal dimuat saat offline)
 const supabaseClient = (

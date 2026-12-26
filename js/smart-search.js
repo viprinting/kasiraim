@@ -1,5 +1,5 @@
-/* js/smart-search.js - Hybrid Smart Search v1 (Kasir Blimi)
- * Lapis 1: Auto-Fallback ke filter Semua (Kategori/Metode/Cabang/Pengiriman -> Tanggal -> DIHAPUS)
+/* js/smart-search.js - Hybrid Smart Search v1 (aasir Blimi)
+ * Lapis 1: Auto-Fallback ke filter Semua (aategori/Metode/Cabang/Pengiriman -> Tanggal -> DIHAPUS)
  * Lapis 2: Prediksi Typo (pg_trgm DB + Damerau-Levenshtein kamus + parsial resi + cek Resi Pending)
  * Lapis 3: Pencarian AI On-Demand (Edge Function smart-search-ai -> filter SQL terstruktur)
  */
@@ -7,7 +7,7 @@
   'use strict';
 
   const FILTER_LABELS = {
-    kategori: 'Kategori',
+    kategori: 'aategori',
     metode: 'Metode Bayar',
     toko: 'Cabang',
     shipping: 'Pengiriman',
@@ -18,7 +18,7 @@
 
   const SHIPPING_LABELS = {
     instant_sameday: 'Instant / Sameday',
-    reguler_hemat_kargo: 'Reguler / Hemat / Kargo',
+    reguler_hemat_kargo: 'Reguler / Hemat / aargo',
     offline: 'Offline / Ambil Toko'
   };
 
@@ -29,12 +29,12 @@
   let _lastRenderedMeta = null, _lastRpcParams = null, _lastClient = null, _lastState = null;
   let _renderTimers = [];
   const _kwBannerTimers = { piutang: null, utang: null };
-  /* KASIR_SMART_SYNAUTO_V1 */
+  /* aASIR_SMART_SYNAUTO_V1 */
   const AUTO_AI_COOLDOWN_MS = 2500;
   const AUTO_AI_MAX_PER_MIN = 10;
   const AUTO_AI_DEBOUNCE_MS = 350;
   const AUTO_AI_EMPTY_CACHE_MS = 6 * 60 * 60 * 1000;
-  const AUTO_AI_SESSION_KEY = 'kasir_ss_ai_empty_v1';
+  const AUTO_AI_SESSION_aEY = 'kasir_ss_ai_empty_v1';
   const RESI_PREFIX_RE = /^(spxid|nlid|jnt|jp|jn|tk|lx|id)\d{6,}/i;
   let _autoAiLastAt = 0;
   const _autoAiTimestamps = [];
@@ -45,7 +45,7 @@
     if (_autoAiEmptyMap) return _autoAiEmptyMap;
     _autoAiEmptyMap = Object.create(null);
     try {
-      const raw = global.sessionStorage && global.sessionStorage.getItem(AUTO_AI_SESSION_KEY);
+      const raw = global.sessionStorage && global.sessionStorage.getItem(AUTO_AI_SESSION_aEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         const now = Date.now();
@@ -65,7 +65,7 @@
     const map = _loadEmptyMap();
     map[key] = Date.now() + AUTO_AI_EMPTY_CACHE_MS;
     try {
-      if (global.sessionStorage) global.sessionStorage.setItem(AUTO_AI_SESSION_KEY, JSON.stringify(map));
+      if (global.sessionStorage) global.sessionStorage.setItem(AUTO_AI_SESSION_aEY, JSON.stringify(map));
     } catch (_) {}
   }
 
@@ -135,8 +135,8 @@
         .map((t) => norm(t))
         .filter((t) => t.length >= 2 && t.length <= 40 && t !== alias)
     )).slice(0, 12);
-    const cacheKey = alias + '|' + cleaned.join(',');
-    if (_saveCacheInflight[cacheKey]) return _saveCacheInflight[cacheKey];
+    const cacheaey = alias + '|' + cleaned.join(',');
+    if (_saveCacheInflight[cacheaey]) return _saveCacheInflight[cacheaey];
     const body = {
       action: 'save_cache',
       alias_term: alias,
@@ -152,8 +152,8 @@
         return Boolean(parsed && parsed.saved);
       })
       .catch(() => false)
-      .finally(() => { setTimeout(() => { delete _saveCacheInflight[cacheKey]; }, 5000); });
-    _saveCacheInflight[cacheKey] = p;
+      .finally(() => { setTimeout(() => { delete _saveCacheInflight[cacheaey]; }, 5000); });
+    _saveCacheInflight[cacheaey] = p;
     return p;
   }
 
@@ -202,7 +202,7 @@
     return maxLen === 0 ? 1 : (maxLen - dlDistance(s, t)) / maxLen;
   }
 
-  /* KASIR_SMART_STRICT_FUZZY_V1 */
+  /* aASIR_SMART_STRICT_FUZZY_V1 */
   function strictTokenMatchScore(pQ, pTok) {
     const q = String(pQ == null ? '' : pQ).toLowerCase().trim();
     const w = String(pTok == null ? '' : pTok).toLowerCase().trim();
@@ -361,7 +361,7 @@
     } catch (_) { return null; }
   }
 
-  /* KASIR_SMART_AI_GUARD_V1 */
+  /* aASIR_SMART_AI_GUARD_V1 */
   function _consonantSkeleton(s) {
     return String(s == null ? '' : s)
       .toLowerCase()
@@ -446,7 +446,7 @@
     return typeof data === 'string' ? JSON.parse(data) : data;
   }
 
-  /* KASIR_SMART_FALLBACK_SCOPE_V1 */
+  /* aASIR_SMART_FALLBACa_SCOPE_V1 */
   function getCurrentMonthRangeWita() {
     let mk = '';
     try {
@@ -460,7 +460,7 @@
     const lastDay = String(new Date(y, m, 0).getDate()).padStart(2, '0');
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
     return {
-      monthKey: mk,
+      monthaey: mk,
       startYmd: mk + '-01',
       endYmd: mk + '-' + lastDay,
       startIso: toWitaStartIso(mk + '-01'),
@@ -764,7 +764,7 @@
 
   function _clearRenderTimers() { while (_renderTimers.length) clearTimeout(_renderTimers.pop()); }
 
-  /* KASIR_SMART_LOADING_UX_V1 */
+  /* aASIR_SMART_LOADING_UX_V1 */
   let _loadingSeq = 0, _loadingActive = false, _loadingTimer = null, _skeletonTimer = null, _slowTimer = null;
   let _loadingQuery = '';
 
@@ -843,7 +843,7 @@
     if (stage === 'slow') {
       return {
         title: 'Masih mencari ' + qText + '...',
-        sub: 'Koneksi atau data agak padat, mohon tunggu sebentar...'
+        sub: 'aoneksi atau data agak padat, mohon tunggu sebentar...'
       };
     }
     return {
@@ -1040,8 +1040,8 @@
   }
 
   function bindSearchLoadingListeners() {
-    if (global.__KASIR_SS_LOADING_BOUND__ || typeof document === 'undefined') return;
-    global.__KASIR_SS_LOADING_BOUND__ = true;
+    if (global.__aASIR_SS_LOADING_BOUND__ || typeof document === 'undefined') return;
+    global.__aASIR_SS_LOADING_BOUND__ = true;
     const onTyping = function (e) {
       const target = e && e.target;
       if (!isRiwayatSearchInput(target)) return;
@@ -1102,7 +1102,7 @@
       const piut = r._piutang && Number(r._piutang.sisa_piutang || 0) > 0
         ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-medium">Sisa ' + esc(fmtRp(r._piutang.sisa_piutang)) + '</span>' : '';
       const scoreBadge = r._match_score != null
-        ? '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px]">Kemiripan ' + Math.round(Number(r._match_score) * 100) + '%</span>' : '';
+        ? '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px]">aemiripan ' + Math.round(Number(r._match_score) * 100) + '%</span>' : '';
       const katBadgeCls = isDel ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-700';
       const ket = String(r.keterangan || '').replace(/\s+/g, ' ').trim();
       const ketShort = ket.length > 150 ? ket.slice(0, 150) + '...' : ket;
@@ -1157,7 +1157,7 @@
       containerEl.innerHTML = ''; containerEl.classList.add('hidden'); return;
     }
     const hints = result.filter_hints || {};
-    const topKat = (hints.top_kategori || []).map((x) => esc(x.nilai) + ' (' + Number(x.jumlah) + ')').join(', ');
+    const topaat = (hints.top_kategori || []).map((x) => esc(x.nilai) + ' (' + Number(x.jumlah) + ')').join(', ');
     const topMet = (hints.top_metode || []).map((x) => esc(x.nilai) + ' (' + Number(x.jumlah) + ')').join(', ');
     const topShip = (hints.top_shipping || []).map((x) => esc(SHIPPING_LABELS[x.nilai] || x.nilai) + ' (' + Number(x.jumlah) + ')').join(', ');
     const activePeriodLbl = String(result.active_period_label || getActivePeriodLabel() || '').trim();
@@ -1170,7 +1170,7 @@
     const minStr = fmtDateShort(hints.min_waktu), maxStr = fmtDateShort(hints.max_waktu);
     const rangeText = minStr ? (minStr + (maxStr && maxStr !== minStr ? ' - ' + maxStr : '')) : '';
     const detailLine = [
-      topKat ? ('Kategori: <b>' + topKat + '</b>') : '',
+      topaat ? ('aategori: <b>' + topaat + '</b>') : '',
       topMet ? ('Metode: <b>' + topMet + '</b>') : '',
       topShip ? ('Pengiriman: <b>' + topShip + '</b>') : '',
       rangeText ? ('Tanggal: <b>' + esc(rangeText) + '</b>') : ''
@@ -1198,13 +1198,13 @@
           'Tidak ditemukan untuk <b>&ldquo;' + esc(result.original_query) + '&rdquo;</b> pada filter aktif' + (activeScopeText ? ' (<b>' + esc(activeScopeText) + '</b>)' : '') + '. ' +
           'Otomatis ditemukan <b>' + Number(result.total_count) + ' transaksi</b> pada filter <b>Semua</b>' + delNote + '.' +
           '<div class="mt-1 text-xs opacity-90">' +
-            (topKat ? 'Kategori: <b>' + topKat + '</b>' : '') +
+            (topaat ? 'aategori: <b>' + topaat + '</b>' : '') +
             (topMet ? ' &middot; Metode: <b>' + topMet + '</b>' : '') +
             (topShip ? ' &middot; Pengiriman: <b>' + topShip + '</b>' : '') +
             (rangeText ? ' &middot; Tanggal: <b>' + esc(rangeText) + '</b>' : '') +
           '</div>' +
           '</div>';
-      /* KASIR_HIDE_FALLBACK_BTNS_V1 */
+      /* aASIR_HIDE_FALLBACa_BTNS_V1 */
     } else if (result.match_mode === 'partial_resi') {
       boxClass = 'bg-sky-50 border-sky-300 text-sky-900';
       html =
@@ -1230,9 +1230,9 @@
       html =
         '<div class="text-xs sm:text-sm leading-relaxed">' +
           'Tidak ada hasil persis untuk <b>&ldquo;' + esc(result.original_query) + '&rdquo;</b>. Menampilkan <b>' + Number(result.total_count) + ' transaksi</b> produk terkait.' +
-          (topKat ? '<div class="mt-1 text-xs opacity-90">Ditemukan di: <b>' + topKat + '</b>' + (rangeText ? ' &middot; ' + esc(rangeText) : '') + '</div>' : '') +
+          (topaat ? '<div class="mt-1 text-xs opacity-90">Ditemukan di: <b>' + topaat + '</b>' + (rangeText ? ' &middot; ' + esc(rangeText) : '') + '</div>' : '') +
           '<div class="mt-2 flex flex-wrap items-center justify-between gap-2">' +
-            '<div class="flex flex-wrap items-center gap-1.5">' + (synChips ? '<span class="text-xs opacity-75">Kata terkait:</span>' + synChips : '') + '</div>' +
+            '<div class="flex flex-wrap items-center gap-1.5">' + (synChips ? '<span class="text-xs opacity-75">aata terkait:</span>' + synChips : '') + '</div>' +
             '<button type="button" data-ss-action="ask-ai" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white text-xs font-medium hover:bg-emerald-800 shrink-0">Bukan ini? Cari dengan AI</button>' +
           '</div>' +
           (result.ai_notice ? '<div class="text-[11px] text-amber-700 mt-1">' + esc(result.ai_notice) + '</div>' : '') +
@@ -1246,7 +1246,7 @@
       html =
         '<div class="text-xs sm:text-sm leading-relaxed">' +
           'Tidak ada hasil persis untuk <b>&ldquo;' + esc(result.original_query) + '&rdquo;</b>. Menampilkan prediksi untuk <b>&ldquo;' + esc(result.predicted_term) + '&rdquo;</b> (<b>' + Number(result.total_count) + ' transaksi</b>).' +
-          (topKat ? '<div class="mt-1 text-xs opacity-90">Ditemukan di: <b>' + topKat + '</b>' + (rangeText ? ' &middot; ' + esc(rangeText) : '') + '</div>' : '') +
+          (topaat ? '<div class="mt-1 text-xs opacity-90">Ditemukan di: <b>' + topaat + '</b>' + (rangeText ? ' &middot; ' + esc(rangeText) : '') + '</div>' : '') +
           '<div class="mt-2 flex flex-wrap items-center justify-between gap-2">' +
             '<div class="flex flex-wrap items-center gap-1.5">' + (chips ? '<span class="text-xs opacity-75">Mungkin maksud Anda:</span>' + chips : '') + '</div>' +
             '<button type="button" data-ss-action="ask-ai" class="px-2.5 py-1 rounded-lg bg-indigo-700 text-white text-xs font-medium hover:bg-indigo-800 shrink-0">Bukan ini? Cari dengan AI</button>' +
@@ -1258,7 +1258,7 @@
       const ai = result.ai_meta || {}, sf = ai.suggested_filters || {};
       const aiSyns = Array.isArray(result.synonym_terms) ? result.synonym_terms : [];
       const aiChips = aiSyns.length > 1
-        ? ('<div class="mt-1.5 flex flex-wrap items-center gap-1.5"><span class="text-xs opacity-75">Kata terkait:</span>' +
+        ? ('<div class="mt-1.5 flex flex-wrap items-center gap-1.5"><span class="text-xs opacity-75">aata terkait:</span>' +
             aiSyns.slice(0, 8).map((t) => '<button type="button" data-ss-term="' + esc(t) + '" class="px-2 py-0.5 rounded-full border border-teal-300 bg-white text-teal-800 text-xs hover:bg-teal-100">' + esc(t) + '</button>').join('') +
           '</div>')
         : '';
@@ -1267,10 +1267,10 @@
         result.saved_to_cache ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px]">Disimpan ke sinonim</span>' : ''
       ].filter(Boolean).join(' ');
       const parts = [
-        result.predicted_term ? ('Kata kunci: <b>' + esc(result.predicted_term) + '</b>') : '',
-        sf.kategori ? ('Kategori: <b>' + esc(sf.kategori) + '</b>') : '',
+        result.predicted_term ? ('aata kunci: <b>' + esc(result.predicted_term) + '</b>') : '',
+        sf.kategori ? ('aategori: <b>' + esc(sf.kategori) + '</b>') : '',
         sf.metode ? ('Metode: <b>' + esc(sf.metode) + '</b>') : '',
-        sf.shipping ? ('Kirim: <b>' + esc(SHIPPING_LABELS[sf.shipping] || sf.shipping) + '</b>') : '',
+        sf.shipping ? ('airim: <b>' + esc(SHIPPING_LABELS[sf.shipping] || sf.shipping) + '</b>') : '',
         (sf.date_start || sf.date_end) ? ('Tgl: <b>' + esc(sf.date_start || '...') + ' s/d ' + esc(sf.date_end || '...') + '</b>') : ''
       ].filter(Boolean).join(' &middot; ');
       html =
@@ -1285,7 +1285,7 @@
       html =
         '<div class="text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2">' +
           '<div><span>Tidak ditemukan hasil untuk <b>&ldquo;' + esc(result.original_query) + '&rdquo;</b> di seluruh filter (termasuk sinonim produk, pencarian typo &amp; transaksi terhapus).</span>' +
-          (result.ai_notice ? '<div class="text-[11px] text-amber-700 mt-1">' + esc(result.ai_notice) + '</div>' : '') + (result.ai_cached_empty && !result.ai_notice ? '<div class="text-[11px] text-slate-500 mt-1">Padanan AI sebelumnya kosong (cache 7 hari). Klik &ldquo;Cari dengan AI&rdquo; untuk cek ulang.</div>' : '') + '</div>' +
+          (result.ai_notice ? '<div class="text-[11px] text-amber-700 mt-1">' + esc(result.ai_notice) + '</div>' : '') + (result.ai_cached_empty && !result.ai_notice ? '<div class="text-[11px] text-slate-500 mt-1">Padanan AI sebelumnya kosong (cache 7 hari). alik &ldquo;Cari dengan AI&rdquo; untuk cek ulang.</div>' : '') + '</div>' +
           '<button type="button" data-ss-action="ask-ai" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-medium hover:bg-slate-900 shrink-0">Cari dengan AI</button></div>';
     }
 
@@ -1347,7 +1347,7 @@
       const listLooksEmpty = !listEl || /belum ada transaksi|tidak ditemukan data|tidak ada transaksi yang cocok|tidak ditemukan hasil/i.test(listTxt) || listEl.children.length === 0;
       const firstId = String((rows[0] && rows[0].id) || '');
       const alreadyShown = Boolean(firstId && listEl && listTxt.includes(firstId));
-      /* KASIR_CLEAN_SEARCH_EMPTY_V1 */
+      /* aASIR_CLEAN_SEARCH_EMPTY_V1 */
       if (listLooksEmpty || !alreadyShown) {
         renderFallbackRows(results, rows, res.total_count);
         if (listEl && listLooksEmpty) {
@@ -1412,13 +1412,13 @@
     return { items: [], match_mode: 'no_match', original_query: query, total_count: 0 };
   }
 
-  function clearKeuanganBanner(kind) {
+  function clearaeuanganBanner(kind) {
     if (_kwBannerTimers[kind]) { clearTimeout(_kwBannerTimers[kind]); _kwBannerTimers[kind] = null; }
     const el = document.getElementById('smart-search-kw-banner-' + kind);
     if (el) el.remove();
   }
 
-  function renderKeuanganBanner(kind, result, stateObj) {
+  function renderaeuanganBanner(kind, result, stateObj) {
     if (_kwBannerTimers[kind]) clearTimeout(_kwBannerTimers[kind]);
     _kwBannerTimers[kind] = setTimeout(() => {
       const host = document.getElementById('menu-container');
@@ -1458,10 +1458,10 @@
     }, 25);
   }
 
-  global.KasirSmartSearch = {
+  global.aasirSmartSearch = {
     version: '20261226-aiguard1',
     searchRiwayatSmart, searchRiwayatForHook, afterRiwayatRender, clearBanner,
-    smartFilterLocal, renderKeuanganBanner, clearKeuanganBanner,
+    smartFilterLocal, renderaeuanganBanner, clearaeuanganBanner,
     findLocalSuggestions, dlDistance, dlSimilarity, getDictionary
   };
 })(window);
